@@ -1,0 +1,100 @@
+import React, { useState, useEffect } from 'react';
+
+const WardenLibrary = () => {
+  const [books, setBooks] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    fetchBooks();
+  }, []);
+
+  const fetchBooks = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch('/api/books', {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setBooks(data.data || []);
+      } else {
+        setError('Failed to fetch books');
+      }
+    } catch (err) {
+      setError('Network error while fetching books');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <h1 className="text-2xl font-bold text-gray-900">Library Management</h1>
+      </div>
+
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
+          {error}
+        </div>
+      )}
+
+      <div className="bg-white shadow rounded-lg">
+        <div className="px-4 py-5 sm:p-6">
+          <h3 className="text-lg leading-6 font-medium text-gray-900 mb-4">
+            Book Inventory
+          </h3>
+          
+          {books.length === 0 ? (
+            <div className="text-center py-8">
+              <div className="text-gray-500 text-lg">No books found</div>
+              <p className="text-gray-400 mt-2">Books will appear here once they are added to the library.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {books.map((book) => (
+                <div key={book._id} className="border border-gray-200 rounded-lg p-4">
+                  <div className="flex justify-between items-start mb-2">
+                    <h4 className="font-semibold text-gray-900">{book.title}</h4>
+                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                      book.isAvailable ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                    }`}>
+                      {book.isAvailable ? 'Available' : 'Borrowed'}
+                    </span>
+                  </div>
+                  <div className="text-sm text-gray-600 space-y-1">
+                    <p>Author: {book.author}</p>
+                    <p>ISBN: {book.isbn}</p>
+                    <p>Category: {book.category}</p>
+                    <p>Total Copies: {book.totalCopies}</p>
+                    <p>Available: {book.availableCopies}</p>
+                    {book.borrowedBy && (
+                      <p className="text-xs text-red-600">
+                        Borrowed by: {book.borrowedBy.name}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default WardenLibrary;
